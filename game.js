@@ -1,5 +1,5 @@
 // ==========================================
-// 1. SYSTEM INITIALIZATION & STATE
+// 1. INITIALIZATION & SYSTEM STATE
 // ==========================================
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -14,7 +14,7 @@ let audioCtx = null;
 let bgmInterval = null;
 let bgmStep = 0;
 
-// Grid Sudoku Mini 4x4 (Diuji 100% Valid berdasarkan aturan Sub-grid 2x2, Baris, & Kolom)
+// Level Config (Puzzle Sudoku 4x4 Valid & Tested)
 const levels = [
   {
     name: "Level 1: Pemula",
@@ -69,10 +69,9 @@ const levels = [
 let currentGrid = [];
 let selectedCell = { r: 0, c: 0 };
 
-// Aset Entitas & Rintangan
+// Character & Enemy Entities
 const player = { r: 0, c: 0, pulse: 0 };
-const enemy = { r: 3, c: 3, pathIndex: 0 };
-// Jalur patroli musuh mengelilingi grid
+const enemy = { r: 0, c: 3, pathIndex: 0 };
 const enemyPath = [
   {r:0, c:3}, {r:1, c:3}, {r:2, c:3}, {r:3, c:3},
   {r:3, c:2}, {r:3, c:1}, {r:3, c:0}, {r:2, c:0},
@@ -82,7 +81,7 @@ const enemyPath = [
 let particles = [];
 
 // ==========================================
-// 2. AUDIO SYNTHESIZER (Music & SFX)
+// 2. AUDIO SYNTHESIZER
 // ==========================================
 function initAudio() {
   if (!audioCtx) {
@@ -124,10 +123,9 @@ function playSFX(name) {
   }
 }
 
-// Musik Latar Retro 8-Bit Procedural
 function startBGM() {
   if (bgmInterval) clearInterval(bgmInterval);
-  const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63]; // C4, E4, G4, C5, G4, E4
+  const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 329.63];
   bgmInterval = setInterval(() => {
     if (musicEnabled && audioCtx) {
       playTone(notes[bgmStep % notes.length], 'sine', 0.15, 0.03);
@@ -146,12 +144,12 @@ function toggleMusic() {
 }
 
 // ==========================================
-// 3. LOGIKA PERMAINAN & RINTANGAN
+// 3. GAME LOGIC & OBSTACLES
 // ==========================================
 function initLevel(lvlIdx) {
   if (lvlIdx >= levels.length) {
     playSFX('win');
-    alert("🎉 Selamat! Kamu telah berhasil memenangkan seluruh level Sudoku Mini!");
+    alert("🎉 Selamat! Kamu berhasil memenangkan seluruh level Sudoku Mini!");
     currentLevel = 0;
     score = 0;
   }
@@ -168,7 +166,6 @@ function initLevel(lvlIdx) {
   timerInterval = setInterval(() => {
     if (timer > 0) {
       timer--;
-      // Gerakkan Musuh di sepanjang jalur patroli setiap 2 detik
       if (timer % 2 === 0) {
         enemy.pathIndex = (enemy.pathIndex + 1) % enemyPath.length;
         enemy.r = enemyPath[enemy.pathIndex].r;
@@ -193,10 +190,10 @@ function inputNumber(num) {
   const lvl = levels[currentLevel];
   if (lvl.initial[selectedCell.r][selectedCell.c] !== 0) return;
 
-  // Cek Rintangan: Jika memasukkan angka di sel yang sedang dihinggapi Musuh
+  // Interaksi Rintangan Musuh
   if (selectedCell.r === enemy.r && selectedCell.c === enemy.c) {
     playSFX('wrong');
-    timer = Math.max(0, timer - 5); // Penalti waktu
+    timer = Math.max(0, timer - 5);
     createParticles(selectedCell.r, selectedCell.c, "#e74c3c");
     return;
   }
@@ -243,7 +240,7 @@ function resetLevel() {
 
 function createParticles(r, c, color) {
   const offsetX = 40;
-  const offsetY = 120;
+  const offsetY = 100;
   const cellSize = 100;
   const px = offsetX + c * cellSize + 50;
   const py = offsetY + r * cellSize + 50;
@@ -260,20 +257,19 @@ function createParticles(r, c, color) {
 }
 
 // ==========================================
-// 4. RENDERING ENGINE (Multi-Layer Canvas)
+// 4. RENDERING ENGINE
 // ==========================================
 function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // --- LAYER 1: BACKGROUND ---
+  // Background Layer
   const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
   bgGrad.addColorStop(0, "#f8f5fc");
   bgGrad.addColorStop(1, "#ede4f7");
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // --- LAYER 2: HUD & LOGO BADGE ---
-  // Draw Logo Badge "SUDOKU MINI"
+  // Logo Badge "SUDOKU MINI"
   ctx.fillStyle = "#5e35b1";
   ctx.beginPath();
   ctx.roundRect(20, 15, 180, 42, 10);
@@ -282,19 +278,19 @@ function render() {
   ctx.fillStyle = "#ffffff";
   ctx.font = "900 18px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("SUDOKU MINI", 110, 42);
+  ctx.fillText("SUDOKU MINI", 110, 41);
 
-  // HUD Stats
+  // HUD Text
   ctx.fillStyle = "#332940";
   ctx.font = "bold 13px sans-serif";
   ctx.textAlign = "right";
-  ctx.fillText(`Level: ${currentLevel + 1}`, canvas.width - 20, 28);
-  ctx.fillText(`Skor: ${score}`, canvas.width - 20, 46);
-  ctx.fillText(`Waktu: ${timer}s  ${"❤️".repeat(lives)}`, canvas.width - 20, 64);
+  ctx.fillText(`Level: ${currentLevel + 1}`, canvas.width - 20, 25);
+  ctx.fillText(`Skor: ${score}`, canvas.width - 20, 43);
+  ctx.fillText(`Waktu: ${timer}s  ${"❤️".repeat(lives)}`, canvas.width - 20, 61);
 
-  // --- LAYER 3: GRID SUDOKU ---
+  // Grid Sudoku Layer
   const offsetX = 40;
-  const offsetY = 120;
+  const offsetY = 100;
   const cellSize = 100;
 
   for (let r = 0; r < 4; r++) {
@@ -302,8 +298,9 @@ function render() {
       const x = offsetX + c * cellSize;
       const y = offsetY + r * cellSize;
 
-      // Cell Highlight
-      if (selectedCell.r === r && selectedCell.c === c) {
+      if (r === enemy.r && c === enemy.c) {
+        ctx.fillStyle = "#fadbd8";
+      } else if (selectedCell.r === r && selectedCell.c === c) {
         ctx.fillStyle = "#e1d0f7";
       } else {
         ctx.fillStyle = "#ffffff";
@@ -314,7 +311,6 @@ function render() {
       ctx.lineWidth = 1;
       ctx.strokeRect(x, y, cellSize, cellSize);
 
-      // Render Angka
       const val = currentGrid[r][c];
       if (val !== 0) {
         const isInitial = levels[currentLevel].initial[r][c] !== 0;
@@ -327,7 +323,7 @@ function render() {
     }
   }
 
-  // Garis Pembatas 2x2
+  // Border Sub-grid 2x2
   ctx.strokeStyle = "#4a2c82";
   ctx.lineWidth = 3;
   ctx.strokeRect(offsetX, offsetY, cellSize * 4, cellSize * 4);
@@ -338,8 +334,7 @@ function render() {
   ctx.lineTo(offsetX + cellSize * 4, offsetY + cellSize * 2);
   ctx.stroke();
 
-  // --- LAYER 4: ENTITIES (PLAYER & ENEMY RINTANGAN) ---
-  // Character Player Cursor
+  // Player Entity Cursor
   player.pulse += 0.08;
   const pX = offsetX + player.c * cellSize + 20;
   const pY = offsetY + player.r * cellSize + 20;
@@ -348,20 +343,16 @@ function render() {
   ctx.arc(pX, pY, 8 + Math.sin(player.pulse) * 2, 0, Math.PI * 2);
   ctx.fill();
 
-  // Enemy Rintangan (Glitched Hazard Cell)
-  const eX = offsetX + enemy.c * cellSize;
-  const eY = offsetY + enemy.r * cellSize;
-  ctx.fillStyle = "rgba(231, 76, 60, 0.25)";
-  ctx.fillRect(eX, eY, cellSize, cellSize);
-  
-  // Icon Musuh
+  // Enemy Entity
+  const eX = offsetX + enemy.c * cellSize + 80;
+  const eY = offsetY + enemy.r * cellSize + 20;
   ctx.fillStyle = "#e74c3c";
-  ctx.font = "16px sans-serif";
+  ctx.font = "14px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("👾", eX + 82, eY + 18);
+  ctx.fillText("👾", eX, eY);
 
-  // Render Partikel Efek
+  // Particles
   for (let i = particles.length - 1; i >= 0; i--) {
     let p = particles[i];
     p.x += p.vx; p.y += p.vy;
@@ -375,7 +366,7 @@ function render() {
     ctx.globalAlpha = 1.0;
   }
 
-  // --- LAYER 5: CONTROLS (NUMPAD & JOYSTICK) ---
+  // Controls Layer (Numpad & Joystick)
   drawNumpad();
   drawJoystick();
 
@@ -383,7 +374,7 @@ function render() {
 }
 
 function drawNumpad() {
-  const startY = 540;
+  const startY = 525;
   const numbers = [1, 2, 3, 4];
   numbers.forEach((num, idx) => {
     const x = 35 + idx * 62;
@@ -402,22 +393,27 @@ function drawNumpad() {
 
 function drawJoystick() {
   const jx = 395;
-  const jy = 566;
+  const jy = 551;
 
   ctx.fillStyle = "#dcd0f0";
   ctx.beginPath();
   ctx.arc(jx, jy, 32, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = "#4a2c82";
-  ctx.font = "bold 11px sans-serif";
+  ctx.fillStyle = "#6d3bbd";
+  ctx.beginPath();
+  ctx.arc(jx, jy, 15, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 10px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("JOY", jx, jy);
+  ctx.fillText("PAD", jx, jy);
 }
 
 // ==========================================
-// 5. INPUT CONTROLLER (MOUSE, TOUCH, JOYSTICK)
+// 5. INPUT EVENTS
 // ==========================================
 canvas.addEventListener("pointerdown", (e) => {
   const rect = canvas.getBoundingClientRect();
@@ -425,18 +421,16 @@ canvas.addEventListener("pointerdown", (e) => {
   const y = (e.clientY - rect.top) * (canvas.height / rect.height);
 
   const offsetX = 40;
-  const offsetY = 120;
+  const offsetY = 100;
   const cellSize = 100;
 
-  // Touch / Mouse Klik pada Grid
   if (x >= offsetX && x <= offsetX + cellSize * 4 && y >= offsetY && y <= offsetY + cellSize * 4) {
     const c = Math.floor((x - offsetX) / cellSize);
     const r = Math.floor((y - offsetY) / cellSize);
     selectCell(r, c);
   }
 
-  // Touch / Mouse Klik pada Numpad
-  if (y >= 540 && y <= 592) {
+  if (y >= 525 && y <= 577) {
     [1, 2, 3, 4].forEach((num, idx) => {
       const btnX = 35 + idx * 62;
       if (x >= btnX && x <= btnX + 52) {
@@ -445,9 +439,8 @@ canvas.addEventListener("pointerdown", (e) => {
     });
   }
 
-  // Virtual Joystick Pad
   const jx = 395;
-  const jy = 566;
+  const jy = 551;
   if (Math.hypot(x - jx, y - jy) <= 35) {
     const dx = x - jx;
     const dy = y - jy;
@@ -461,7 +454,6 @@ canvas.addEventListener("pointerdown", (e) => {
   }
 });
 
-// Keyboard Direct Nav
 window.addEventListener("keydown", (e) => {
   if (["1", "2", "3", "4"].includes(e.key)) inputNumber(parseInt(e.key));
   else if (e.key === "ArrowUp" && selectedCell.r > 0) selectCell(selectedCell.r - 1, selectedCell.c);
@@ -470,6 +462,6 @@ window.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowRight" && selectedCell.c < 3) selectCell(selectedCell.r, selectedCell.c + 1);
 });
 
-// Jalankan Game
+// Run Game
 initLevel(0);
 render();
